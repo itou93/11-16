@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="utf-8">
+    <!--スマホの画面サイズに合わせて表示を調整して、ピンチアウトを禁止する-->>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>学校説明会 WebAR キャラクター体験</title>
 
@@ -281,29 +282,35 @@
             lines: ['情報処理・流通経済科だよ！', 'ビジネスやパソコンスキルが身につくよ！', 'いらっしゃいませ！']
         }
     };
+    //画面に配置されてるパーツに変数を入れる
+    const charRoot = document.getElementById('char-root');                  //画面に表示する3Dキャラ等の本体
+    const charEntity = document.getElementById('char-entity');              //画面に表示する3Dキャラ等の土台
+    const sparkleContainer = document.getElementById('sparkle-container');  //キラキラするエフェクトを表示させる場所
+    const mainCamera = document.getElementById('main-camera');              //画面を映すARカメラ
+    const bubble = document.getElementById('speech-bubble');                //吹き出し
 
-    const charRoot = document.getElementById('char-root');
-    const charEntity = document.getElementById('char-entity');
-    const sparkleContainer = document.getElementById('sparkle-container');
-    const mainCamera = document.getElementById('main-camera');
-    const bubble = document.getElementById('speech-bubble');
+    //アプリを動かしている時の「今の状態」を記憶しておく箱
+    let currentKey = '4f';                      //最初に表示するキャラ設定
+    let currentScale = charData['4f'].scale;    //キャラの現在の大きさ
+    let currentRotY = 0;                        //横の回転速度
+    let bubbleTimer = null;                     //キャラのセリフを自動で消すための「タイマー」を入れる箱
+    let isReacting = false;                     //キャラがタッチされて反応中かどうかを判定する。*フラグ連打されて動きがおかしくなるのを防ぐため
+    let audioCtx = null;                        //タップしたときなどに効果音を鳴らすための（Web Audio API）を入れておく箱
+    let latestPhotoCanvas = null;               //記念撮影ボタンなどを押したときに、最後に撮影した写真データを一時保存しておく箱
 
-    let currentKey = '4f';
-    let currentScale = charData['4f'].scale;
-    let currentRotY = 0;
-    let bubbleTimer = null;
-    let isReacting = false;
-    let audioCtx = null;
-    let latestPhotoCanvas = null;
-
-    // 効果音（ピコン♪ / シャッター音）をWeb Audio APIで生成
+    // 効果音をWeb Audio APIで生成
     function playTapSound() {
-        try {
+        try {               //エラーが起きた際にアプリ全体が止まらないようにする。
+            //AudioContextが作られていなければ新しく作る
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            //スマホなどで音が一時停止状態になっていたら、再生できるように再開させる。
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
+            //音の高さを作る部品
             const osc = audioCtx.createOscillator();
+            //音の大きさを調節する部品
             const gain = audioCtx.createGain();
+            //音の種類を（サイン波）に設定。
             osc.type = 'sine';
             osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
             osc.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.08);
@@ -311,8 +318,10 @@
             gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
 
+            //音を作る部品→音量調節→スピーカーの順番につなぐ。
             osc.connect(gain);
             gain.connect(audioCtx.destination);
+            //音を鳴らし始める。
             osc.start();
             osc.stop(audioCtx.currentTime + 0.28);
         } catch (e) {}

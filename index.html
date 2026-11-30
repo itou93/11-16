@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AR コシソウGO - ようこそ！</title>
     <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <!-- Mayaアニメーション(.glb)再生用ライブラリ -->
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -165,19 +167,6 @@
             border-color: transparent transparent #ffffff transparent;
         }
 
-        .speaker-badge {
-            position: absolute;
-            top: -15px;
-            left: 18px;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: #ffffff;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 4px 14px;
-            border-radius: 14px;
-            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
-        }
-
         .dialogue-text {
             font-size: 16px;
             font-weight: 700;
@@ -260,9 +249,10 @@
         <a-entity id="char-wrapper" position="0 1.15 -4" rotation="0 0 0" scale="0.01 0.01 0.01">
             <a-entity
                 id="guide-char"
-                gltf-model="maya/syougyou3.glb"
+                gltf-model="maya/zyougi_saisin.glb"
+                animation-mixer="clip: *; loop: repeat;"
                 position="0 0 0"
-                scale="0.55 0.55 0.55">
+                scale="13 13 13">
             </a-entity>
             <a-entity id="fx-container" position="0 0.3 0"></a-entity>
         </a-entity>

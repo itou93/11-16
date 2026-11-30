@@ -108,14 +108,74 @@
     </div>
 
 <script>
-    // ARコシソウGO 直下配置用パス（mind/ , maya/ , 動画/）
-    // modelRot を各フロアごとに指定できるように追加（向きがおかしい場合は '90 0 0' や '0 180 0' などに変更）
+    // ★ 看板の文字は cardTitle / cardText で自由に書き換えられます（\n で改行）
+    // ★ cardPos で看板の位置（キャラの下など）を調整できます
     const floorData = {
-        '1f': { name: '1F 電子機械科エリア', mind: 'mind/1f2.mind', model: 'maya/kougyo2.glb', modelScale: '0.08 0.08 0.08', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/denki.mp4' },
-        '2f': { name: '2F 食物調理科エリア', mind: 'mind/2f2.mind', model: 'maya/syokutyou.glb', modelScale: '1.0 1.0 1.0', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/syokutyou.mp4' },
-        '3f': { name: '3F 服飾デザイン科エリア', mind: 'mind/3f2.mind', model: 'maya/fukude3.glb', modelScale: '1.0 1.0 1.0', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/hukude.mp4' },
-        '4f': { name: '4F 情報技術科エリア', mind: 'mind/senkousitu.mind', model: 'maya/zyougi_saisin.glb', modelScale: '13 13 13', modelPos: '1.3 0.9 0.1', modelRot: '0 0 0', video: '動画/jgvideo2.mp4' },
-        '5f': { name: '5F 情報処理・流通経済科エリア', mind: 'mind/5f2.mind', model: 'maya/syougyou3.glb', modelScale: '0.5 0.5 0.5', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/syougyou.mp4' }
+        '1f': {
+            name: '1F 電子機械科エリア',
+            mind: 'mind/1f2.mind',
+            model: 'maya/kougyo2.glb',
+            modelScale: '0.08 0.08 0.08',
+            modelPos: '0 0 0',
+            modelRot: '0 0 0',
+            cardPos: '0 -0.55 0.15',
+            cardColor: '#0284c7',
+            cardTitle: '1F 電子機械科',
+            cardText: 'ロボット制御や電子回路など\nものづくりの最先端を学ぶよ！',
+            video: '動画/denki.mp4'
+        },
+        '2f': {
+            name: '2F 食物調理科エリア',
+            mind: 'mind/2f2.mind',
+            model: 'maya/syokutyou.glb',
+            modelScale: '1.0 1.0 1.0',
+            modelPos: '0 0 0',
+            modelRot: '0 0 0',
+            cardPos: '0 -0.55 0.15',
+            cardColor: '#ea580c',
+            cardTitle: '2F 食物調理科',
+            cardText: 'プロの調理技術と栄養学を学び\n調理師免許の取得を目指すよ！',
+            video: '動画/syokutyou.mp4'
+        },
+        '3f': {
+            name: '3F 服飾デザイン科エリア',
+            mind: 'mind/3f2.mind',
+            model: 'maya/fukude3.glb',
+            modelScale: '1.0 1.0 1.0',
+            modelPos: '0 0 0',
+            modelRot: '0 0 0',
+            cardPos: '0 -0.55 0.15',
+            cardColor: '#db2777',
+            cardTitle: '3F 服飾デザイン科',
+            cardText: 'デザイン画から衣装制作まで\nファッションのすべてを学ぶよ！',
+            video: '動画/hukude.mp4'
+        },
+        '4f': {
+            name: '4F 情報技術科エリア',
+            mind: 'mind/senkousitu.mind',
+            model: 'maya/zyougi_saisin.glb',
+            modelScale: '13 13 13',
+            modelPos: '0.7 0.6 0.1',
+            modelRot: '0 0 0',
+            cardPos: '0.7 -0.05 0.2',
+            cardColor: '#2563eb',
+            cardTitle: '4F 情報技術科',
+            cardText: 'プログラミング・CG・AIなど\nITエンジニアの技術を極めるよ！',
+            video: '動画/jgvideo2.mp4'
+        },
+        '5f': {
+            name: '5F 情報処理・流通経済科エリア',
+            mind: 'mind/5f2.mind',
+            model: 'maya/syougyou3.glb',
+            modelScale: '0.5 0.5 0.5',
+            modelPos: '0 0 0',
+            modelRot: '0 0 0',
+            cardPos: '0 -0.55 0.15',
+            cardColor: '#059669',
+            cardTitle: '5F 情報処理・流通経済科',
+            cardText: 'ビジネス実務やマーケティング\nIT活用のプロフェッショナルへ！',
+            video: '動画/syougyou.mp4'
+        }
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -127,6 +187,55 @@
 
     let stampTimer = null;
     let countdownInterval = null;
+
+    // 日本語テキストを綺麗な看板画像（DataURL）に変換する関数
+    function createSignboardDataURL(title, text, accentColor = '#2563eb') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // 角丸の背景プレート
+        const pad = 20;
+        const r = 44;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2, r);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        ctx.fill();
+
+        // 外枠線
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = accentColor;
+        ctx.stroke();
+        ctx.clip();
+
+        // 上部の見出し帯（ヘッダー）
+        ctx.fillStyle = accentColor;
+        ctx.fillRect(pad, pad, canvas.width - pad * 2, 130);
+
+        // タイトル文字
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 54px "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, canvas.width / 2, pad + 68);
+
+        // 本文（複数行対応）
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 44px "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif';
+        const lines = text.split('\n');
+        const lineHeight = 68;
+        const bodyCenterY = 315;
+        const startY = bodyCenterY - ((lines.length - 1) * lineHeight) / 2;
+
+        lines.forEach((line, i) => {
+            ctx.fillText(line, canvas.width / 2, startY + i * lineHeight);
+        });
+
+        ctx.restore();
+        return canvas.toDataURL('image/png');
+    }
 
     function updateSoftLog(status, message, isSuccess = true) {
         const statusEl = document.getElementById('log-status');
@@ -190,6 +299,14 @@
 
         const targets = currentConfig.mind;
         const modelRotation = currentConfig.modelRot || '0 0 0';
+        const cardPosition = currentConfig.cardPos || '0 -0.55 0.15';
+
+        // 看板テクスチャ画像を生成
+        const signboardImg = createSignboardDataURL(
+            currentConfig.cardTitle || currentConfig.name,
+            currentConfig.cardText || '',
+            currentConfig.cardColor || '#2563eb'
+        );
 
         container.innerHTML = `
         <a-scene
@@ -203,13 +320,14 @@
             <a-assets>
                 <video id="ar-video-element" src="${currentConfig.video}" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline muted autoplay></video>
                 <a-asset-item id="ar-model-asset" src="${currentConfig.model}"></a-asset-item>
+                <img id="ar-signboard-img" src="${signboardImg}">
             </a-assets>
 
             <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
             <a-entity light="type: ambient; color: #ffffff; intensity: 2.0;"></a-entity>
             <a-entity light="type: directional; color: #ffffff; intensity: 1.0;" position="1 2 1"></a-entity>
 
-            <!-- targetIndex: 0 -> 3Dモデル表示 -->
+            <!-- targetIndex: 0 -> 3Dモデル + 下部の紹介看板表示 -->
             <a-entity mindar-image-target="targetIndex: 0" id="target-0">
                 <a-entity
                     gltf-model="#ar-model-asset"
@@ -218,6 +336,17 @@
                     scale="${currentConfig.modelScale}"
                     rotation="${modelRotation}">
                 </a-entity>
+
+                <!-- キャラの下に表示される紹介看板 -->
+                <a-plane
+                    id="char-signboard"
+                    src="#ar-signboard-img"
+                    position="${cardPosition}"
+                    rotation="0 0 0"
+                    width="1.15"
+                    height="0.575"
+                    material="shader: flat; transparent: true; side: double;">
+                </a-plane>
             </a-entity>
             
             <!-- targetIndex: 1 -> 動画表示 -->

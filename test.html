@@ -6,6 +6,7 @@
     <title>校舎内 WebAR 学科紹介</title>
 
     <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
 
     <style>
@@ -108,12 +109,13 @@
 
 <script>
     // ARコシソウGO 直下配置用パス（mind/ , maya/ , 動画/）
+    // modelRot を各フロアごとに指定できるように追加（向きがおかしい場合は '90 0 0' や '0 180 0' などに変更）
     const floorData = {
-        '1f': { name: '1F 電子機械科エリア', mind: 'mind/1f2.mind', model: 'maya/kougyo2.glb', modelScale: '0.08 0.08 0.08', modelPos: '0 0 0', video: '動画/denki.mp4' },
-        '2f': { name: '2F 食物調理科エリア', mind: 'mind/2f2.mind', model: 'maya/syokutyou.glb', modelScale: '1.0 1.0 1.0', modelPos: '0 0 0', video: '動画/syokutyou.mp4' },
-        '3f': { name: '3F 服飾デザイン科エリア', mind: 'mind/3f2.mind', model: 'maya/fukude3.glb', modelScale: '1.0 1.0 1.0', modelPos: '0 0 0', video: '動画/hukude.mp4' },
-        '4f': { name: '4F 情報技術科エリア', mind: 'mind/senkousitu.mind', model: 'maya/syougyou3.glb', modelScale: '0.5 0.5 0.5', modelPos: '1 0.4 0.1', video: '動画/jgvideo2.mp4' },
-        '5f': { name: '5F 情報処理・流通経済科エリア', mind: 'mind/5f2.mind', model: 'maya/syougyou3.glb', modelScale: '0.5 0.5 0.5', modelPos: '0 0 0', video: '動画/syougyou.mp4' }
+        '1f': { name: '1F 電子機械科エリア', mind: 'mind/1f2.mind', model: 'maya/kougyo2.glb', modelScale: '0.08 0.08 0.08', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/denki.mp4' },
+        '2f': { name: '2F 食物調理科エリア', mind: 'mind/2f2.mind', model: 'maya/syokutyou.glb', modelScale: '1.0 1.0 1.0', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/syokutyou.mp4' },
+        '3f': { name: '3F 服飾デザイン科エリア', mind: 'mind/3f2.mind', model: 'maya/fukude3.glb', modelScale: '1.0 1.0 1.0', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/hukude.mp4' },
+        '4f': { name: '4F 情報技術科エリア', mind: 'mind/senkousitu.mind', model: 'maya/zyougi_saisin.glb', modelScale: '13 13 13', modelPos: '0.7 0.6 0.1', modelRot: '0 0 0', video: '動画/jgvideo2.mp4' },
+        '5f': { name: '5F 情報処理・流通経済科エリア', mind: 'mind/5f2.mind', model: 'maya/syougyou3.glb', modelScale: '0.5 0.5 0.5', modelPos: '0 0 0', modelRot: '0 0 0', video: '動画/syougyou.mp4' }
     };
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -187,11 +189,12 @@
         if (!container) return;
 
         const targets = currentConfig.mind;
+        const modelRotation = currentConfig.modelRot || '0 0 0';
 
         container.innerHTML = `
         <a-scene
             id="ar-scene"
-            mindar-image="imageTargetSrc: ${targets}; autoStart: true; uiLoading: no; uiError: no;"
+            mindar-image="imageTargetSrc: ${targets}; autoStart: true; uiLoading: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
             color-space="sRGB"
             renderer="colorManagement: true, physicallyCorrectLights: true"
             vr-mode-ui="enabled: false"
@@ -210,9 +213,10 @@
             <a-entity mindar-image-target="targetIndex: 0" id="target-0">
                 <a-entity
                     gltf-model="#ar-model-asset"
+                    animation-mixer="clip: *; loop: repeat;"
                     position="${currentConfig.modelPos}"
                     scale="${currentConfig.modelScale}"
-                    rotation="0 0 0">
+                    rotation="${modelRotation}">
                 </a-entity>
             </a-entity>
             

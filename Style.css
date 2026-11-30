@@ -257,12 +257,12 @@ html, body {
     animation: float 6s ease-in-out infinite alternate;
 }
 
-.item-1 { top: 10%; left: 10%; animation-delay: 0s; font-size: 50px; }
-.item-2 { bottom: 15%; right: 12%; animation-delay: 2s; font-size: 45px; }
-.item-3 { top: 15%; right: 10%; animation-delay: 1s; font-size: 48px; }
-.item-4 { bottom: 20%; left: 8%; animation-delay: 3s; font-size: 40px; }
-.item-5 { top: 50%; left: 5%; animation-delay: 1.5s; font-size: 48px; }
-.item-6 { top: 52%; right: 6%; animation-delay: 2.5s; font-size: 50px; }
+.haguruma { top: 10%; left: 10%; animation-delay: 0s; font-size: 50px; }
+.dentaku { bottom: 15%; right: 12%; animation-delay: 2s; font-size: 45px; }
+.hasami { top: 15%; right: 10%; animation-delay: 1s; font-size: 48px; }
+.fork-knife { bottom: 20%; left: 8%; animation-delay: 3s; font-size: 40px; }
+.go-guru { top: 50%; left: 5%; animation-delay: 1.5s; font-size: 48px; }
+.bousi { top: 52%; right: 6%; animation-delay: 2.5s; font-size: 50px; }
 
 @keyframes float {
     0% { transform: translateY(0px) rotate(0deg); }
@@ -322,4 +322,26 @@ html, body {
 
 .is-hidden {
     display: none !important;
+}
+.modal-footer {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.modal-btn.back-btn {
+    background: #64748b !important;
+    color: #ffffff !important;
+    font-size: 16px !important;
+    font-weight: bold !important;
+    padding: 12px 24px !important;
+    border: none !important;
+    border-radius: 30px !important;
+    cursor: pointer !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15) !important;
+}
+
+.modal-btn.close-btn {
+    margin: 0 !important; /* 横並びにするため余白をリセット */
 }

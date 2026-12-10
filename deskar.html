@@ -2,12 +2,14 @@
 <html lang="ja">
 <head>
     <meta charset="utf-8">
-    <!--スマホの画面サイズに合わせて表示を調整して、ピンチアウトを禁止する-->>
+    <!--スマホの画面サイズに合わせて表示を調整して、ピンチアウトを禁止する-->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>学校説明会 WebAR キャラクター体験</title>
 
     <!-- A-Frame 読み込み -->
     <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <!-- Maya等のGLB内蔵アニメーションを再生するためのライブラリ読み込み -->
+    <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
 
     <style>
         html, body {
@@ -205,12 +207,13 @@
 
         <!-- 3Dキャラクター親グループ -->
         <a-entity id="char-root" position="0 0.2 0" rotation="0 0 0">
-            <!-- キャラクター本体 -->
+            <!-- キャラクター本体（4Fの最新モデル zyougi_saisin.glb・スケール10.0・内蔵アニメ再生設定） -->
             <a-entity
                 id="char-entity"
-                gltf-model="maya/zyougi.glb"
+                gltf-model="maya/zyougi_saisin.glb"
                 position="0 0.2 0"
-                scale="0.16 0.16 0.16"
+                scale="10.0 10.0 10.0"
+                animation-mixer="clip: *; loop: repeat;"
                 animation__float="property: position; from: 0 0.2 0; to: 0 0.32 0; dir: alternate; dur: 1400; loop: true; easing: easeInOutSine">
             </a-entity>
 
@@ -259,19 +262,19 @@
         },
         '2f': {
             model: 'maya/syokutyou.glb',
-            scale: 1.2,
+            scale: 3,
             title: '2F 食物調理科',
             lines: ['食物調理科だよ！', '本格的な料理とお菓子が作れるよ！', 'おいしくな〜れ！']
         },
         '3f': {
-            model: 'maya/fukude3.glb',
-            scale: 1.2,
+            model: 'maya/keito.glb',
+            scale: 10,
             title: '3F 服飾デザイン科',
             lines: ['服飾デザイン科へようこそ！', '衣装制作やファッションショーがあるよ！', 'くるっ♪']
         },
         '4f': {
-            model: 'maya/zyougi.glb',
-            scale: 0.16,
+            model: 'maya/zyougi_saisin.glb',
+            scale: 10.0,
             title: '4F 情報技術科',
             lines: ['情報技術科だよ！', 'このARアプリもプログラミングで作ったよ！', 'ナイスぷっしゅ！']
         },
@@ -327,85 +330,135 @@
         } catch (e) {}
     }
 
+    //シャッター音関数
     function playShutterSound() {
         try {
+            //AudioContextが未作成なら新しく作る
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            //スマホ等で音声機能が止まっていたら起こす
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
+            //オシレーター(音を作る装置)とゲイン(音量を調整する装置)を用意
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
+
+            //音の波形を三角波に設定
             osc.type = 'triangle';
+
+            //音の高さを最初は高い音(1200hz)に設定
             osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+
+            //0.12秒かけて低い音(300hz)へ一気に下げる
             osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.12);
 
+            //音量を最初は0.25にセット
             gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+
+            //0.12秒かけて音量をほぼゼロまで絞ってフェードアウトさせる
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
 
+            //装置同士を(音を作る → 音量調整 → スピーカー出力)の順につなぐ
             osc.connect(gain);
             gain.connect(audioCtx.destination);
+
+            //音を鳴らし始めて、0.12秒後に停止する
             osc.start();
             osc.stop(audioCtx.currentTime + 0.12);
         } catch (e) {}
+            //ブラウザの制限などで音が鳴らせなくてもエラーで止まらないように無視する。
     }
 
     // カメラ起動 ＆ iPhoneジャイロセンサー許可
     async function initARExperience() {
+        //背景にカメラ映像を映すvideoタグと、オーバーレイを取得
+
         const video = document.getElementById('camera-bg');
         const overlay = document.getElementById('start-overlay');
 
+
+        //１ 効果音用の音声エンジンをユーザーのタップ操作を認識したら準備する
         try {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         } catch (e) {}
 
+        //２ iphone(IOS)の場合、スマホの傾きを使うためのダイアログを出す
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
             try {
                 await DeviceOrientationEvent.requestPermission();
             } catch (e) {}
         }
 
+        //３ スマホの背面カメラを起動して背景に映す
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: 'environment' },
                 audio: false
             });
+
+            //取得したカメラ映像をvideoタグに入れる
             video.srcObject = stream;
+
+            //スタート画面を非表示にしてAR画面を見せる
             overlay.style.display = 'none';
+
+            //キャラクターを画面中央に配置し直す
             recenterCharacter();
+
+            //最初のセリフを吹き出しに表示する
             showSpeech('タップして話しかけてみてね！');
         } catch (err) {
+            //カメラが拒否されたり使えなかった場合は警告メッセージを出す
             alert('カメラの起動が許可されませんでした。ブラウザのカメラ設定を許可してください。');
         }
     }
 
     // キャラクターを今スマホが向いている正面の位置に配置し直す
     function recenterCharacter() {
+        //A-frameのカメラの3D情報を取得(なければ中断)
         const camObj = mainCamera.object3D;
         if (!camObj) return;
 
+        //カメラの回転データを扱いやすいX・Y・Zの角度に変換
         const euler = new THREE.Euler().setFromQuaternion(camObj.quaternion, 'YXZ');
+
+        //左右の首振り角度だけを取り出す
         const yaw = euler.y;
+
+        //カメラからキャラクターまでの距離
         const distance = 3.2;
 
+        //三角関数(sin/cos)を使って、カメラの視線の「3.2m先」のX座標とZ座標を計算
         const targetX = camObj.position.x - Math.sin(yaw) * distance;
         const targetZ = camObj.position.z - Math.cos(yaw) * distance;
 
+        //計算した位置にキャラクターを移動させる
         charRoot.setAttribute('position', `${targetX} 0.2 ${targetZ}`);
+
+        //ラジアンを０～３６０に変換して、現在の向きとして保存
         currentRotY = THREE.MathUtils.radToDeg(yaw);
+
+        //キャラクターがカメラ側を向くようにＹ軸を回転させる
         charRoot.setAttribute('rotation', `0 ${currentRotY} 0`);
     }
 
     // キャラクター切り替え
-    function selectChar(floorKey, btnEl) {
+    function selectChar(floorKey, btnEl) {                  //floorkey : 選ばれた階の目印 / btnEl : 実際に押されたボタン要素
+        // １ 今選択中の階と、そのキャラのデータ・基準サイズを更新して記憶しておく
         currentKey = floorKey;
         const data = charData[floorKey];
         currentScale = data.scale;
 
+        // ２ 3D空間上のキャラクターを、新しい階のGLBモデルとサイズに差し替え、GLB内蔵アニメーションを再セットする
+        charEntity.removeAttribute('animation-mixer');
         charEntity.setAttribute('gltf-model', data.model);
         charEntity.setAttribute('scale', `${currentScale} ${currentScale} ${currentScale}`);
+        charEntity.setAttribute('animation-mixer', 'clip: *; loop: repeat;');
 
+        // ３ すべてのキャラ選択ボタンからactive(選択状態)をいったん外し、今押されたボタンだけを光らせる
         document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
         if (btnEl) btnEl.classList.add('active');
 
+        // ４ 切り替え時の演出を実行 
         spawnSparkles();
         playTapSound();
         showSpeech(data.lines[0]);
@@ -413,33 +466,56 @@
 
     // 吹き出し表示
     function showSpeech(text) {
+        // １ 吹き出し要素の中の文字を、渡された政府に書き換える
         bubble.textContent = text;
+        // ２ CSSのshowクラスをつけて吹き出しを画面に表示させる。
         bubble.classList.add('show');
+
+        // ３ 前のセリフ用の「2.4秒後に消すタイマー」がまだ動いていたら一時的にキャンセルする
         clearTimeout(bubbleTimer);
+
+        // ４ 新しく2.4秒後にshowクラスを外して吹き出しを隠すタイマーをセット
         bubbleTimer = setTimeout(() => {
             bubble.classList.remove('show');
         }, 2400);
     }
 
-    // キラキラパーティクルを放射状に弾けさせる演出
+    // パーティクルを放射状に弾けさせる演出
     function spawnSparkles() {
+
+        //パーティクルの色と発生させる個数
         const colors = ['#facc15', '#38bdf8', '#f472b6', '#4ade80', '#fb923c'];
         const count = 8;
 
+
+        //8個のパーティクルを1つずつ作って飛ばすループ
         for (let i = 0; i < count; i++) {
+            //A-frameの八面体の3Dオブジェクトを新しく作る
             const star = document.createElement('a-octahedron');
+
+            //360度を8等分した方向+少しのランダムのずれで飛び散る角度を決める
             const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.3);
+
+            //中心からどれくらい遠くまで飛ぶかをランダムに決める
             const dist = 0.8 + Math.random() * 0.5;
+
+
+            //飛び散った先の最終地点を計算する
             const endX = Math.cos(angle) * dist;
+
             const endY = 0.3 + Math.random() * 0.8;
             const endZ = Math.sin(angle) * dist;
+            //８個に対して５色のリストを順番に割り当てる
             const color = colors[i % colors.length];
+            
 
+            //粒の大きさ・色・質感・初期位置の設定
             star.setAttribute('radius', '0.07');
             star.setAttribute('color', color);
             star.setAttribute('material', 'shader: flat; opacity: 1; transparent: true;');
             star.setAttribute('position', '0 0 0');
 
+            //アニメーション１ ： 中心から計算した到達地点へ0.5秒で移動
             star.setAttribute('animation__move', {
                 property: 'position',
                 from: '0 0 0',
@@ -447,6 +523,8 @@
                 dur: 500,
                 easing: 'easeOutQuad'
             });
+
+            //アニメーション２ ： 0.5秒かけて透明度を１から０へ下げてスッと消す
             star.setAttribute('animation__fade', {
                 property: 'material.opacity',
                 from: 1,
@@ -454,6 +532,8 @@
                 dur: 500,
                 easing: 'easeInQuad'
             });
+
+            //アニメーション３ ： 0.5秒かけて１回転させる
             star.setAttribute('animation__spin', {
                 property: 'rotation',
                 from: '0 0 0',
@@ -461,7 +541,10 @@
                 dur: 500
             });
 
+            //キャラの足元にある専用コンテナに粒を追加して画面に出力させる
             sparkleContainer.appendChild(star);
+
+            //演出が終わった直後に3Dオブジェクトを完全に削除する
             setTimeout(() => {
                 if (star.parentNode) star.parentNode.removeChild(star);
             }, 520);
@@ -470,13 +553,18 @@
 
     // タップ時のリアクション
     function reactCharacter() {
+        // １ すでにtrueなら何もしないで終了する
         if (isReacting) return;
         isReacting = true;
 
+        // ２ タップ効果音を鳴らして周りにパーティクルを飛ばす
         playTapSound();
         spawnSparkles();
 
+        // ３ ふわふわ浮くアニメーションを停止させる(位置アニメーションの衝突防止)
         charEntity.removeAttribute('animation__float');
+
+        // ４ ジャンプアニメーションを設定
         charEntity.setAttribute('animation__jump', {
             property: 'position',
             from: '0 0.2 0',
@@ -487,6 +575,7 @@
             easing: 'easeOutQuad'
         });
 
+        // ５ 1/2でジャンプと同時に横１回転をさせる。
         const doSpin = Math.random() < 0.5;
         if (doSpin) {
             charEntity.setAttribute('animation__spin', {
@@ -498,11 +587,16 @@
             });
         }
 
+        // ６ ジャンプと回転が終わる頃に元の待機状態に戻す
         setTimeout(() => {
+
+            // 一時的なジャンプ・回転アニメーションを削除し、位置を向きを初期値にリセット
             charEntity.removeAttribute('animation__jump');
             charEntity.removeAttribute('animation__spin');
             charEntity.setAttribute('position', '0 0.2 0');
             charEntity.setAttribute('rotation', '0 0 0');
+
+            //上下に浮遊するアニメーションを再開させる
             charEntity.setAttribute('animation__float', {
                 property: 'position',
                 from: '0 0.2 0',
@@ -512,6 +606,8 @@
                 loop: true,
                 easing: 'easeInOutSine'
             });
+
+            //リアクション終了の合図をだす
             isReacting = false;
         }, 400);
     }
@@ -640,19 +736,23 @@
         document.getElementById('photo-modal').style.display = 'none';
     }
 
-    // タップ・スワイプ・ピンチ操作
-    let touchStartX = 0;
-    let isDragging = false;
-    let initialPinchDist = null;
-    let initialScale = currentScale;
+    // 操作状態を覚えておくための変数
+    let touchStartX = 0;                //指が触れた最初のX座標
+    let isDragging = false;             //指を動かしたかどうか
+    let initialPinchDist = null;        //2本指で触れた時の「指と指の最初の距離」
+    let initialScale = currentScale;    //ピンチ操作を始めた瞬間のキャラのサイズ
 
+    // １ 画面に指が触れた瞬間(touchstart)の処理
     document.addEventListener('touchstart', (e) => {
+        // ボタン、リンク、スタート画面、写真モーダルの上を触ったときは3D操作を反応させない
         if (e.target.closest('button') || e.target.closest('a') || e.target.closest('#start-overlay') || e.target.closest('#photo-modal')) return;
 
         if (e.touches.length === 1) {
+            //[1本指]触れたX座標を記録してfalseにセット
             touchStartX = e.touches[0].clientX;
             isDragging = false;
         } else if (e.touches.length === 2) {
+            //[2本指]2本の指の横の差(dx)と縦の差(dy)から、直線距離を計算して記憶しておく
             const dx = e.touches[0].clientX - e.touches[1].clientX;
             const dy = e.touches[0].clientY - e.touches[1].clientY;
             initialPinchDist = Math.hypot(dx, dy);
@@ -660,32 +760,43 @@
         }
     }, { passive: true });
 
+    // ２ 画面に指を触れたまま動かしたとき(touchmobe)の処理
     document.addEventListener('touchmove', (e) => {
         if (e.target.closest('button') || e.target.closest('a') || e.target.closest('#start-overlay') || e.target.closest('#photo-modal')) return;
 
         if (e.touches.length === 1) {
+            //[1本指スワイプ] 前フレームから横に何ピクセル動いたか(dx)を計算
             const dx = e.touches[0].clientX - touchStartX;
+            //5ピクセル以上動いたら「タップではなくドラッグ」と判定する
             if (Math.abs(dx) > 5) isDragging = true;
+
+            //動かした量(dx * 0.7度)だけキャラクターをＹ軸に回転させる
             currentRotY += dx * 0.7;
             charRoot.setAttribute('rotation', `0 ${currentRotY} 0`);
+            //次の計算するときのために現在の指の位置を更新させる
             touchStartX = e.touches[0].clientX;
         } else if (e.touches.length === 2 && initialPinchDist) {
+            //[2本指]現在の2本指の距離(dest)を計算し、最初の距離との比率で拡大率を出す
             const dx = e.touches[0].clientX - e.touches[1].clientX;
             const dy = e.touches[0].clientY - e.touches[1].clientY;
             const dist = Math.hypot(dx, dy);
+            //基準サイズ(base)の「0.4~3倍」の範囲に収まるように制限
             const base = charData[currentKey].scale;
             currentScale = Math.min(Math.max(initialScale * (dist / initialPinchDist), base * 0.4), base * 3.0);
             charEntity.setAttribute('scale', `${currentScale} ${currentScale} ${currentScale}`);
         }
     }, { passive: true });
 
+    // ３ 画面から指を話した瞬間(touchend)の処理
     document.addEventListener('touchend', (e) => {
         if (e.target.closest('button') || e.target.closest('a') || e.target.closest('#start-overlay') || e.target.closest('#photo-modal')) return;
-        if (!isDragging && e.changedTouches.length === 1 && !initialPinchDist) {
+        //[ドラッグしていない]かつ[1本指操作]かつ[ピンチ中ではない] = 純粋なタップと判定する
+        if (!isDragging && e.changedTouches.length === 1 && !initialPinchDist) {            //キャラクターをジャンプさせて、セリフリストからランダムに1つ選んで吹き出しに出す
             reactCharacter();
             const lines = charData[currentKey].lines;
             showSpeech(lines[Math.floor(Math.random() * lines.length)]);
         }
+        //指が2本未満になったらピンチ操作の基準距離をリセットする
         if (e.touches.length < 2) initialPinchDist = null;
     });
 
